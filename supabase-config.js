@@ -18,18 +18,11 @@ async function sbRegistro({ email, password, username, nombreCompleto }) {
     const { data, error } = await sb.auth.signUp({
         email, password,
         options: {
-            // ref = código de quien lo invitó (link matematicasactivas.com/?ref=CODIGO)
-            data: Object.assign({ username, nombre_completo: nombreCompleto || null },
-                (window.MA_REF && window.MA_REF()) ? { ref: window.MA_REF() } : {}),
+            data: { username, nombre_completo: nombreCompleto || null },
             emailRedirectTo: window.location.origin + window.location.pathname
         }
     });
     return { data, error };
-}
-async function sbReenviarConfirmacion(email) {
-    const { error } = await sb.auth.resend({ type: "signup", email,
-        options: { emailRedirectTo: window.location.origin + window.location.pathname } });
-    return { error };
 }
 async function sbLogin({ email, password }) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -662,7 +655,7 @@ async function sbObtenerProgresoMateria(materia) {
 }
 
 // ===================== PAGOS MERCADOPAGO =========================
-async function sbCrearPreferencia(plan, modulos, cupon) {
+async function sbCrearPreferencia(plan, modulos) {
     const session = await sbSesion();
     if (!session?.access_token) return { error: "No autenticado" };
     try {
@@ -673,7 +666,7 @@ async function sbCrearPreferencia(plan, modulos, cupon) {
                 "Authorization": "Bearer " + session.access_token,
                 "apikey": SUPABASE_ANON_KEY,
             },
-            body: JSON.stringify(Object.assign({ plan }, modulos && modulos.length ? { modulos } : {}, cupon ? { cupon } : {})),
+            body: JSON.stringify(modulos && modulos.length ? { plan, modulos } : { plan }),
         });
         const data = await res.json();
         if (!res.ok) return { error: data.error || "Error creando preferencia" };
@@ -686,7 +679,7 @@ async function sbCrearPreferencia(plan, modulos, cupon) {
 
 window.MA_SUPABASE = {
     sb,
-    sbRegistro, sbReenviarConfirmacion, sbLogin, sbLogout, sbSesion, sbUsuario, sbPerfil, sbEsAdmin,
+    sbRegistro, sbLogin, sbLogout, sbSesion, sbUsuario, sbPerfil, sbEsAdmin,
     sbCambiarPassword, sbCambiarUsername, sbOlvidePassword, sbSetPasswordEnRecovery,
     sbListarArchivos, sbCrearArchivo, sbActualizarArchivo, sbBorrarArchivo,
     sbSubirBlob, sbUrlFirmada, sbDescargarBlob,

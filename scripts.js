@@ -438,21 +438,7 @@ async function usuarioRegistro() {
     // Limpiar campos y mostrar la pantalla de confirmación por email
     ["re-nombre","re-user","re-email","re-pass","re-pass2"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
     const chk=document.getElementById("re-acepto"); if(chk) chk.checked=false;
-    window._emailPendiente = email;
-    const okEmail = document.getElementById("re-ok-email"); if (okEmail) okEmail.textContent = email;
-    const okMsg = document.getElementById("re-ok-msg"); if (okMsg) okMsg.textContent = "";
     mostrarForm("form-registro-ok");
-}
-
-async function reenviarConfirmacion() {
-    const email = window._emailPendiente, msg = document.getElementById("re-ok-msg"), btn = document.getElementById("re-ok-reenviar");
-    if (!email || !MA()?.sbReenviarConfirmacion) return;
-    if (btn) btn.disabled = true;
-    msg.style.color = "#475569"; msg.textContent = "Enviando…";
-    const { error } = await MA().sbReenviarConfirmacion(email);
-    if (error) { msg.style.color = "#dc2626"; msg.textContent = "No se pudo reenviar. Esperá un minuto y probá de nuevo."; }
-    else { msg.style.color = "#16a34a"; msg.textContent = "✔ Te reenviamos el correo. Revisá tu casilla."; }
-    setTimeout(() => { if (btn) btn.disabled = false; }, 60000);
 }
 
 async function usuarioLogin() {
@@ -1067,34 +1053,33 @@ function renderSeccionPremium() {
     let banner = "";
     if (!p) {
         banner = `<div class="premium-banner-estado banner-gratis">
-            <h3>Creá tu cuenta gratis</h3>
-            <p>Con la cuenta gratis ya podés usar la plataforma. Cuando quieras más, elegí un plan.</p>
-            <button type="button" class="ma-btn ma-btn-primario" onclick="abrirAuth(event)">Registrarme gratis</button>
+            <h3 style="color:#fbbf24;margin:0 0 6px">👋 ¡Hola! Ingresá para acceder a más contenido</h3>
+            <p style="color:rgba(255,255,255,.85);margin:0 0 12px">Creá una cuenta gratis y empezá a usar la plataforma.</p>
+            <button type="button" class="btn-hero-main" onclick="abrirAuth(event)" style="margin:0">Registrarme gratis</button>
         </div>`;
     } else if (esPremiumActivo(p)) {
         const nivel = nivelDe(p);
         const nombreNivel = nivel === "premium" ? "PREMIUM" : "BÁSICO";
         banner = `<div class="premium-banner-estado banner-activo">
-            <h3>Tu plan ${nombreNivel} está activo</h3>
-            <p>Te quedan <strong>${diasRestantes(p)} días</strong> de acceso ${nivel === "premium" ? "completo" : "Básico"} (hasta ${formatearFecha(p.plan_hasta)}).</p>
+            <h3 style="color:#fde68a;margin:0 0 6px">⭐ Sos usuario ${nombreNivel}</h3>
+            <p style="color:rgba(255,255,255,.9);margin:0">Te quedan <strong>${diasRestantes(p)} días</strong> de acceso ${nivel === "premium" ? "completo" : "Básico"} (hasta ${formatearFecha(p.plan_hasta)}).</p>
         </div>`;
     } else if (modulosActivos(p).length) {
         const nombres = modulosActivos(p).map(m => (window.MA_PLANES?.MODULOS.find(x => x.id === m.id)?.nombre || m.id) + " (hasta " + formatearFecha(m.hasta) + ")");
         banner = `<div class="premium-banner-estado banner-activo">
-            <h3>Tenés un Plan a Medida</h3>
-            <p>${nombres.join(" · ")}</p>
+            <h3 style="color:#5eead4;margin:0 0 6px">🧩 Tenés un Plan a Medida</h3>
+            <p style="color:rgba(255,255,255,.9);margin:0">${nombres.join(" · ")}</p>
         </div>`;
     } else {
         const v = (p.vistos||[]).length;
         banner = `<div class="premium-banner-estado banner-gratis">
-            <h3>Estás en el plan Gratis</h3>
-            <p>Tenés acceso limitado a 3 archivos/día. ¿Querés más? Elegí un plan abajo.</p>
+            <h3 style="color:#fbbf24;margin:0 0 6px">🆓 Estás en el plan Gratis</h3>
+            <p style="color:rgba(255,255,255,.85);margin:0">Tenés acceso limitado a 3 archivos/día. ¿Querés más? Elegí un plan abajo.</p>
         </div>`;
     }
 
     // === Cards de los 4 planes + Plan a Medida (planes.js) ===
     const planesHtml = `
-    ${window.MA_cajaCuponHtml ? window.MA_cajaCuponHtml() : ""}
     ${window.MA_PLANES ? window.MA_PLANES.tarjetasHtml("home") : ""}
     <div class="plan-calc-suelta" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border:2px dashed #2563eb;border-radius:12px;padding:16px;margin:16px 0">
         <div>
@@ -1114,7 +1099,6 @@ function renderSeccionPremium() {
 
     info.innerHTML = banner + planesHtml;
     if (window.pmInit) window.pmInit("home");
-    if (window.MA_pintarCupones) window.MA_pintarCupones();
 
     // === Grid de contenido premium (solo si hay) ===
     const premium = appState.archivosPublicos.filter(a => (a.plan_minimo || "gratis") !== "gratis");
@@ -1425,23 +1409,18 @@ async function iniciarPagoMP(plan, btn, modulos) {
     }
 
     // Deshabilitar botón mientras se genera el link
-    const textoBoton = btn ? btn.textContent : "";
     if (btn) { btn.disabled = true; btn.textContent = "⏳ Generando link de pago..."; }
 
     try {
         // Intentar generar link dinámico (asocia pago → usuario automáticamente)
-        const cupon = window.MA_cuponPara ? window.MA_cuponPara(plan) : null;
-        const res = await window.MA_SUPABASE.sbCrearPreferencia(plan, modulos, cupon);
+        const res = await window.MA_SUPABASE.sbCrearPreferencia(plan, modulos);
 
         if (res.init_point) {
             window.open(res.init_point, "_blank", "noopener");
-            const ahorro = res.descuento ? ` Pagás ${"$ " + Number(res.precio).toLocaleString("es-AR")} (−${res.descuento}%).` : "";
-            mostrarToast("Tu plan se activará automáticamente cuando se confirme el pago ✅" + ahorro, "ok");
+            mostrarToast("Tu plan se activará automáticamente cuando se confirme el pago ✅", "ok");
         } else {
             console.warn("Preferencia fallida:", res.error);
-            const esCupon = /cup[oó]n/i.test(res.error || "");
-            mostrarToast(esCupon ? res.error : "Error generando el link de pago. Probá de nuevo.", "warn");
-            if (esCupon && window.MA_quitarCupon) window.MA_quitarCupon();
+            mostrarToast("Error generando el link de pago. Probá de nuevo.", "warn");
         }
     } catch (err) {
         console.error("Error en pago:", err);
@@ -1449,7 +1428,7 @@ async function iniciarPagoMP(plan, btn, modulos) {
     } finally {
         if (btn) {
             btn.disabled = false;
-            btn.textContent = textoBoton || "💳 Pagar con MercadoPago";
+            btn.textContent = "💳 Pagar con MercadoPago";
         }
     }
 }
@@ -1479,10 +1458,6 @@ function verificarRetornoPago() {
 
 function accesoAdminPorHash() {
     const h = (location.hash||"").toLowerCase();
-    if (h==="#ingresar") {   // link "Iniciar sesión" de los correos
-        if (!appState.perfilActual) { document.getElementById("overlay-auth").style.display="flex"; mostrarForm("form-login"); }
-        return;
-    }
     if (h!=="#admin" && h!=="#panel") return;
     if (appState.perfilActual?.rol==="admin") {
         abrirAdmin();
@@ -1668,19 +1643,15 @@ async function renderLogrosEnPerfil() {
 }
 
 async function cargarNotifConfig() {
-    // Las casillas viejas se reemplazaron por "Novedades, ofertas y cupones" (cuenta-extra.js)
-    if (!document.getElementById("notif-inactividad")) return;
     const config = await MA().sbObtenerNotifConfig();
-    if (!config) return;
-    // Mientras se esperaba la respuesta, el perfil pudo redibujarse: se vuelve a buscar cada casilla
-    const poner = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
-    poner("notif-inactividad", config.email_inactividad);
-    poner("notif-logros", config.email_logros);
-    poner("notif-novedades", config.email_novedades);
+    if (config) {
+        document.getElementById("notif-inactividad").checked = config.email_inactividad;
+        document.getElementById("notif-logros").checked = config.email_logros;
+        document.getElementById("notif-novedades").checked = config.email_novedades;
+    }
 }
 
 async function guardarNotifConfig() {
-    if (!document.getElementById("notif-inactividad")) return;
     const config = {
         email_inactividad: document.getElementById("notif-inactividad").checked,
         email_logros: document.getElementById("notif-logros").checked,

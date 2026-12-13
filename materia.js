@@ -396,7 +396,7 @@
             <header class="mat-header">
                 <a href="../../index.html" class="mat-brand" title="Volver al inicio">
                     <span class="mat-brand-icon" aria-hidden="true">∑</span>
-                    <span class="mat-brand-text">Matemáticas <strong>Activas</strong></span>
+                    <span class="mat-brand-text">Matemáticas<strong>Activa</strong></span>
                 </a>
                 <h1>${EMOJI} ${esc(NOMBRE)}</h1>
                 <div class="mat-header-right">
@@ -413,7 +413,7 @@
             <main class="mat-main">
                 <section class="mat-section">
                     <h2 class="mat-section-title">📂 Material de ${esc(NOMBRE)}</h2>
-                    <p class="mat-section-desc">Teoría, ejercicios y guías de práctica de ${esc(NOMBRE)}.</p>
+                    <p class="mat-section-desc">Videos, PDFs, ejercicios e imágenes de ${esc(NOMBRE)}.</p>
                     <div id="mat-publicos-grid" class="mat-grid"></div>
                 </section>
                 <section class="mat-section" id="mat-ejercicios-section">
@@ -458,7 +458,7 @@
                     <a href="../../politica-privacidad.html">Privacidad</a>
                     <a href="../../terminos-servicio.html">Términos</a>
                 </div>
-                <p>© 2026 Matemáticas Activas · Todos los derechos reservados</p>
+                <p>Copyright © 2025 Matemáticas Activas · Todos los derechos reservados</p>
             </footer>
 
             <!-- VISOR -->
@@ -482,7 +482,7 @@
                     </div>
                     <ul style="list-style:none;padding:16px;margin:0 0 20px;background:#f8fbff;border-radius:10px">
                         <li style="padding:5px 0;font-size:14px">✅ Acceso ilimitado a todos los archivos</li>
-                        <li style="padding:5px 0;font-size:14px">✅ Todo el material y los ejercicios sin restricciones</li>
+                        <li style="padding:5px 0;font-size:14px">✅ Videos, PDFs y ejercicios sin restricciones</li>
                         <li style="padding:5px 0;font-size:14px">✅ 30 días de acceso completo</li>
                         <li style="padding:5px 0;font-size:14px">✅ Todas las materias incluidas</li>
                     </ul>
@@ -531,14 +531,12 @@
         "polinomios y teoria de ecuaciones":"División de polinomios, teorema del resto, raíces complejas.",
         "funciones avanzadas":"Parte entera, valor absoluto, funciones definidas por partes, inversas, composición.",
         "programacion lineal":"Modelización con restricciones, función objetivo, vértices del polígono.",
-        "funciones parte entera y valor absoluto":"Valor absoluto, ecuaciones e inecuaciones con módulo, parte entera, funciones por partes.",
         "figuras planas":"Triángulos, cuadriláteros, polígonos regulares: propiedades, congruencia, semejanza.",
         "transformaciones isometricas":"Simetrías, traslaciones, rotaciones, homotecia.",
         "teoremas fundamentales":"Pitágoras, Thales, criterios de congruencia y semejanza.",
         "circunferencia y circulo":"Arco, sector circular, ángulos inscriptos, figuras inscriptas y circunscriptas.",
         "cuerpos geometricos":"Prismas, pirámides, cilindro, cono, esfera: áreas y volúmenes.",
         "lugar geometrico":"Mediatriz, bisectriz, circunferencia como LG, construcciones con regla y compás.",
-        "semejanza y teorema de thales":"Figuras semejantes, razón de semejanza, criterios, Thales, base media, escalas.",
         "geometria analitica conicas":"Circunferencia, parábola, elipse, hipérbola como LG.",
         "ecuacion de la recta":"Formas explícita e implícita, distancia punto-recta, paralelas y perpendiculares.",
         "vectores en el plano y espacio":"Operaciones vectoriales, producto escalar, producto vectorial.",
@@ -1116,16 +1114,6 @@
         }
     }
 
-    let _guiasCache = null;
-    async function _guiasPractica() {
-        if (_guiasCache) return _guiasCache;
-        try {
-            const r = await fetch("../../recursos/guias/guias.json", { cache: "no-cache" });
-            _guiasCache = r.ok ? await r.json() : {};
-        } catch (e) { _guiasCache = {}; }
-        return _guiasCache;
-    }
-
     async function abrirSubtema(temaId, nombre){
         const ov = _asegurarOverlay();
         const tema = temasMateria.find(t => t.id === temaId);
@@ -1152,7 +1140,6 @@
             <div class="subtema-archivos" id="subtema-archivos-cont"><p style="padding:16px;color:#94a3b8;text-align:center">Cargando…</p></div>
         </div>`;
         ov.classList.add("activo");
-        try { window.MA_VISITA && window.MA_VISITA.tema(temaId); } catch (e) {}
         MA()?.sbRegistrarEvento?.('tema_vista', { materia: MATERIA_ID, temaId });
 
         // Cargar contenido de la DB
@@ -1189,20 +1176,6 @@
         const cont = document.getElementById("subtema-archivos-cont");
 
         let htmlArchivos = "";
-
-        // Guía de práctica en PDF (recursos/guias/guias.json)
-        const guia = (await _guiasPractica())[temaId];
-        if (guia) {
-            htmlArchivos += `<a class="subtema-archivo disponible subtema-guia" href="../../${guia.pdf}" target="_blank" rel="noopener" download
-                    onclick="window.MA_SUPABASE?.sbRegistrarEvento?.('guia_descarga', { materia: '${MATERIA_ID}', temaId: '${temaId}' })">
-                <div class="subtema-archivo-icon">📝</div>
-                <div class="subtema-archivo-body">
-                    <p class="subtema-archivo-titulo">Guía de práctica (PDF)</p>
-                    <p class="subtema-archivo-sub">${guia.ejercicios} ejercicios con soluciones, listos para imprimir</p>
-                </div>
-                <span class="subtema-archivo-cta abrir">Descargar ↓</span>
-            </a>`;
-        }
 
         const archivosPublicos = archivos.filter(a => a.tema_id === temaId && (a.plan_minimo || "gratis") === "gratis");
         if (archivosPublicos.length > 0) {
